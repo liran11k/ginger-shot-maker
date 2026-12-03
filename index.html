@@ -121,7 +121,7 @@ input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button,in
 <div class="ctl"><div class="lb">חצאי מנות<div class="seg sm" data-k="hs"><button data-v="3">3</button><button data-v="4">4</button></div></div><div class="stp"><button data-d="half:1" aria-label="יותר">+</button><output id="oHalf"></output><button data-d="half:-1" aria-label="פחות">−</button></div></div>
 </div>
 <div class="ctls" id="cShots" hidden>
-<div class="ctl wide"><div class="lb">כמה שוטים?</div><div class="stp" style="width:200px"><button data-d="n:1" aria-label="יותר">+</button><input id="nIn" type="number" inputmode="numeric" min="1" max="200" aria-label="מספר שוטים"><button data-d="n:-1" aria-label="פחות">−</button></div></div>
+<div class="ctl wide"><div class="lb" style="display:block">כמה שוטים?<small id="fitLbl" style="display:block;font-weight:400;font-size:13px;color:var(--mute)"></small></div><div class="stp" style="width:200px"><button data-d="n:1" aria-label="יותר">+</button><input id="nIn" type="number" inputmode="numeric" min="1" max="200" aria-label="מספר שוטים"><button data-d="n:-1" aria-label="פחות">−</button></div></div>
 </div>
 <div class="hero"><div><div class="n"><b id="kShots">20</b><span>שוטים</span></div><small id="kL"></small></div><img id="heroImg" alt=""></div>
 <div class="shelf" id="shelf"></div>
@@ -182,11 +182,14 @@ function hold(btn,fn){let t,iv,n=0;const stop=()=>{clearTimeout(t);clearInterval
  ['pointerup','pointerleave','pointercancel'].forEach(v=>btn.addEventListener(v,stop));
  btn.addEventListener('contextmenu',e=>e.preventDefault());btn.addEventListener('click',e=>{if(e.detail===0)fn(1)})}
 
+/* smallest servings combo that covers n shots */
+const fit=n=>{let best=[0,0],bt=1e9;for(let f=0;f<=50;f++)for(let h=0;h<=3;h++){const t=f*S.fs+h*S.hs;if(t>=n&&(t<bt||(t===bt&&h<best[1]))){bt=t;best=[f,h]}}return best};
 function renderPlan(){
  const L=liters(),a=plan(L);
  $('cPeople').hidden=S.mode!=='people';$('cShots').hidden=S.mode!=='shots';
  if(document.activeElement!==$('nIn'))$('nIn').value=S.n;
  $('oFull').textContent=S.full;$('oHalf').textContent=S.half;
+ if(S.mode==='shots'){const f=fit(S.n),t=f[0]*S.fs+f[1]*S.hs;$('fitLbl').textContent=`≈ ${f[0]} מלאות${f[1]?` + ${f[1]} חצי`:''}${t!==S.n?` (${t} שוטים)`:''}`}
  $('kShots').textContent=shots();$('kL').textContent=lt(L)+' · 60 מ"ל כל שוט';
  document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(S[g.dataset.k])))));
  $('shelf').innerHTML=KEYS.map(k=>`<div class="cd${CUST[k]?' ph':''}" data-img="${k}">${img(k)}<b>${gfmt(k,a[k])}<small> ג'</small></b><span class="nm">${NAMEP[k]}</span><span class="ds">${count(k,a[k])}</span></div>`).join('');
@@ -263,7 +266,7 @@ $('app').addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=
 $('app').addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6||Date.now()-st>700)return;const i=TABS.indexOf(S.tab)+(dx>0?1:-1);if(i>=0&&i<TABS.length)show(TABS[i],dx>0?1:-1)},{passive:true});
 
 document.querySelectorAll('[data-d]').forEach(b=>{const [k,d]=b.dataset.d.split(':');hold(b,m=>{S[k]=k==='n'?Math.max(1,Math.min(200,S.n+d*m)):Math.max(0,Math.min(50,S[k]+(+d)));S.act=null;save();renderPlan()})});
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.k;if(k==='mode'){if(b.dataset.v==='shots'&&S.mode!=='shots')S.n=Math.max(1,shots());S.mode=b.dataset.v}else S[k]=+b.dataset.v;S.act=null;save();renderPlan()});
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.k;if(k==='mode'){if(b.dataset.v==='shots'&&S.mode!=='shots')S.n=Math.max(1,shots());if(b.dataset.v==='people'&&S.mode==='shots'){const f=fit(S.n);S.full=f[0];S.half=f[1]}S.mode=b.dataset.v}else S[k]=+b.dataset.v;S.act=null;save();renderPlan()});
 $('nIn').addEventListener('input',e=>{const v=Math.round(+e.target.value);if(v>=1){S.n=Math.min(200,v);S.act=null;save();renderPlan()}});
 const fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='image/*';fileIn.hidden=true;document.body.appendChild(fileIn);let imgKey=null;
 $('shelf').addEventListener('click',e=>{const d=e.target.closest('[data-img]');if(!d)return;imgKey=d.dataset.img;fileIn.value='';fileIn.click()});
